@@ -17,8 +17,8 @@ export function createExercisesApp() {
     { id: 3, title: 'Poradnik SQLite', archived: false },
   ]
   const jobs = new Map([
-    ['7', { progress: 40, done: false }],
-    ['8', { progress: 100, done: true }],
+    ['7', { progress: 40, done: false, url: '/downloads/report-7.csv' }],
+    ['8', { progress: 100, done: true, url: '/downloads/report-8.csv' }],
   ])
   const cart = []
   let nextTaskId = 4
@@ -80,15 +80,22 @@ export function createExercisesApp() {
 
   // Exercise 6: Polling stopped in htmx 4 by omitting hx-get/hx-trigger
   app.get('/jobs/:id/status', (req, res) => {
+    const safeId = escapeHtml(req.params.id)
     const job = jobs.get(req.params.id)
-    if (!job || job.done) {
-      return res.status(200).type('html').send(`<div id="job-${escapeHtml(req.params.id)}">Gotowe</div>`)
+    if (!job) {
+      return res.status(200).type('html').send(`<div id="job-${safeId}">Nie znaleziono zadania.</div>`)
+    }
+    if (job.done) {
+      return res
+        .status(200)
+        .type('html')
+        .send(`<div id="job-${safeId}">Gotowe! <a href="${escapeHtml(job.url)}" hx-boost="false">Pobierz</a></div>`)
     }
     return res
       .status(200)
       .type('html')
       .send(
-        `<div id="job-${escapeHtml(req.params.id)}" hx-get="/jobs/${escapeHtml(req.params.id)}/status" hx-trigger="every 2s [document.visibilityState === 'visible']" hx-swap="outerHTML">Postęp: ${job.progress}%</div>`,
+        `<div id="job-${safeId}" hx-get="/jobs/${safeId}/status" hx-trigger="every 2s [document.visibilityState === 'visible']" hx-swap="outerHTML">Postęp: ${job.progress}%</div>`,
       )
   })
 
@@ -101,7 +108,10 @@ export function createExercisesApp() {
     }
     const active = tasks.filter((t) => !t.archived)
     const rows = active
-      .map((t) => `<tr><td>${escapeHtml(t.title)}</td></tr>`)
+      .map(
+        (t) =>
+          `<tr><td><input type="checkbox" name="ids" value="${t.id}" /></td><td>${escapeHtml(t.title)}</td></tr>`,
+      )
       .join('')
     return res.type('html').send(rows)
   })
@@ -114,7 +124,7 @@ export function createExercisesApp() {
     const tag = String(req.query.tag || '').trim()
     const filtered = tag ? books.filter((b) => b.tag === tag) : books
     const html = `<ul id="book-list">${filtered.map((b) => `<li>${escapeHtml(b.title)}</li>`).join('')}</ul>`
-    res.set('Vary', 'HX-Request')
+    res.vary('HX-Request')
     if (isHtmx && !isBoosted && !isRestore) {
       return res.type('html').send(html)
     }

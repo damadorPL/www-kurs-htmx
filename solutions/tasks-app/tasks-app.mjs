@@ -102,7 +102,7 @@ function renderList(query = '') {
   return filtered.map(renderTaskRow).join('\n')
 }
 
-function renderPage(query = '') {
+function renderPage(query = '', error = '') {
   return `<!doctype html>
 <html lang="pl">
 <head>
@@ -150,7 +150,7 @@ function renderPage(query = '') {
     <input name="title" placeholder="Dodaj nowe zadanie..." required />
     <button type="submit">Dodaj</button>
   </form>
-  <p id="form-errors" class="error" role="alert"></p>
+  <p id="form-errors" class="error" role="alert">${esc(error)}</p>
 
   <input
     class="search"
@@ -175,7 +175,7 @@ function renderPage(query = '') {
     let toastTimer = null
     document.body.addEventListener('showtoast', (event) => {
       const el = document.querySelector('#toast')
-      el.textContent = event.detail.value || event.detail
+      el.textContent = typeof event.detail === 'string' ? event.detail : (event.detail?.value ?? '')
       el.classList.add('visible')
       clearTimeout(toastTimer)
       toastTimer = setTimeout(() => el.classList.remove('visible'), 2500)
@@ -208,7 +208,7 @@ const server = http.createServer(async (req, res) => {
     if (title.length < 2) {
       if (!isHtmx) {
         res.writeHead(422, { 'Content-Type': 'text/html; charset=utf-8' })
-        return res.end(renderPage())
+        return res.end(renderPage('', 'Wpisz co najmniej 2 znaki w tytule zadania.'))
       }
       res.writeHead(422, {
         'Content-Type': 'text/html; charset=utf-8',
@@ -294,6 +294,7 @@ const server = http.createServer(async (req, res) => {
   res.writeHead(404).end('Nie znaleziono strony')
 })
 
-server.listen(3000, () => {
-  console.log('Task Manager running at http://localhost:3000')
+const port = Number(process.env.PORT ?? 3000)
+server.listen(port, () => {
+  console.log(`Task Manager running at http://localhost:${server.address().port}`)
 })

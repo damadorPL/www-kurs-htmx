@@ -86,7 +86,7 @@ export function createPatternsApp() {
       source: req.get('HX-Source') || '',
       requestType: req.get('HX-Request-Type') || '',
     }
-    res.set('Vary', 'HX-Request')
+    res.vary('HX-Request')
     next()
   })
 
@@ -159,7 +159,7 @@ export function createPatternsApp() {
     }
     sendTick()
     const timer = setInterval(sendTick, 5000)
-    req.on('close', () => clearInterval(timer))
+    res.on('close', () => clearInterval(timer))
   })
 
   app.get('/boom', async () => {
@@ -167,12 +167,14 @@ export function createPatternsApp() {
   })
 
   app.use((err, req, res, _next) => {
+    console.error(err)
+    const status = err.status || 500
     if (res.locals.htmx?.isHtmx) {
       res.set('HX-Retarget', '#global-error')
       res.set('HX-Reswap', 'innerHTML')
-      return res.status(500).type('html').send('<p class="error">Wystąpił błąd serwera.</p>')
+      return res.status(status).type('html').send('<p class="error">Wystąpił błąd serwera.</p>')
     }
-    return res.status(500).type('html').send(wrapLayout('Błąd', '<p>Wystąpił błąd serwera.</p>'))
+    return res.status(status).type('html').send(wrapLayout('Błąd', '<p>Wystąpił błąd serwera.</p>'))
   })
 
   return app

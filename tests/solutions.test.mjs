@@ -133,7 +133,7 @@ describe('Ch 23-24 helpers & Express 5.3 + htmx 4.0.2 patterns', () => {
   })
 })
 
-describe('Ch 27 Exercises 1-10 solutions', () => {
+describe('Ch 27 Exercises 1-9 solutions (Ex 10 is node:test)', () => {
   let server
   let base
 
@@ -244,17 +244,21 @@ describe('Ch 27 Exercises 1-10 solutions', () => {
 
 describe('Ch 25 tasks-app.mjs (Node.js 26 LTS + htmx 4.0.2)', () => {
   let proc
-  const base = 'http://127.0.0.1:3000'
+  let base
 
   before(async () => {
     const script = path.join(__dirname, '..', 'solutions', 'tasks-app', 'tasks-app.mjs')
-    proc = spawn(process.execPath, [script], { stdio: ['ignore', 'pipe', 'pipe'] })
-    await new Promise((resolve, reject) => {
+    proc = spawn(process.execPath, [script], {
+      env: { ...process.env, PORT: '0' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    base = await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('tasks-app startup timeout')), 5000)
       proc.stdout.on('data', (chunk) => {
-        if (String(chunk).includes('3000')) {
+        const match = String(chunk).match(/http:\/\/localhost:(\d+)/)
+        if (match) {
           clearTimeout(timer)
-          resolve()
+          resolve(`http://127.0.0.1:${match[1]}`)
         }
       })
       proc.stderr.on('data', (chunk) => {
@@ -264,7 +268,7 @@ describe('Ch 25 tasks-app.mjs (Node.js 26 LTS + htmx 4.0.2)', () => {
     })
   })
 
-  after(() => proc.kill())
+  after(() => proc?.kill())
 
   test('Full CRUD lifecycle including Polish HX-Trigger and hx-partial DELETE', async () => {
     const home = await fetch(`${base}/`)
