@@ -231,7 +231,7 @@ const server = http.createServer(async (req, res) => {
       'HX-Trigger': headerJson({ showtoast: `Dodano "${title}"` }),
     })
     return res.end(
-      `${renderTaskRow(task)}\n${renderCounter(true)}\n<p id="form-errors" class="error" role="alert" hx-swap-oob="true"></p>`,
+      `${renderTaskRow(task)}\n${renderCounter(true)}\n<p id="form-errors" class="error" role="alert" hx-swap-oob="true"></p>\n<hx-partial hx-target="#task-list .empty" hx-swap="delete"></hx-partial>`,
     )
   }
 

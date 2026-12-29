@@ -45,10 +45,10 @@ export function createExercisesApp() {
   // Exercise 3: Form validation with HTTP 422 (swapped by default in htmx 4)
   app.post('/tasks', (req, res) => {
     const title = String(req.body?.title || '').trim()
-    if (title.length < 3) {
+    if (title.length < 2) {
       res.set('HX-Retarget', '#form-errors')
       res.set('HX-Reswap', 'innerHTML')
-      return res.status(422).type('html').send('Tytuł musi mieć co najmniej 3 znaki.')
+      return res.status(422).type('html').send('Wpisz co najmniej 2 znaki.')
     }
     const task = { id: nextTaskId++, title, archived: false }
     tasks.push(task)

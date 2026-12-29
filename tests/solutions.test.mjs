@@ -161,7 +161,7 @@ describe('Ch 27 Exercises 1-10 solutions', () => {
     const bad = await fetch(`${base}/tasks`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: 'title=ok',
+      body: 'title=a',
     })
     assert.equal(bad.status, 422)
 
